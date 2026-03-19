@@ -1,6 +1,4 @@
-using System.Collections;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 public class Bootstrapper : MonoBehaviour
 {
@@ -14,12 +12,11 @@ public class Bootstrapper : MonoBehaviour
     [SerializeField] private string loadingSceneName = "Loading";
 
     private static bool _bootstrapped;
-    private float _awakeTime;
+
+    private StateMachine stateMachine;
 
     private void Awake()
     {
-        _awakeTime = Time.realtimeSinceStartup;
-
         if (_bootstrapped)
         {
             Destroy(gameObject);
@@ -36,7 +33,13 @@ public class Bootstrapper : MonoBehaviour
 
     private void Start()
     {
-        StartCoroutine(BootstrapFlow());
+        stateMachine = new StateMachine();
+        stateMachine.ChangeState(new SplashState(minimumSplashDuration, loadingSceneName));
+    }
+
+    private void Update()
+    {
+        stateMachine?.Update();
     }
 
     private void ValidateReferences()
@@ -86,20 +89,5 @@ public class Bootstrapper : MonoBehaviour
         audioSource.playOnAwake = false;
         audioSource.loop = false;
         audioSource.spatialBlend = 0f;
-    }
-
-    private IEnumerator BootstrapFlow()
-    {
-        float remainingTime = minimumSplashDuration - (Time.realtimeSinceStartup - _awakeTime);
-
-        if (remainingTime > 0f)
-        {
-            yield return new WaitForSeconds(remainingTime);
-        }
-
-        if (!string.IsNullOrWhiteSpace(loadingSceneName))
-        {
-            SceneManager.LoadScene(loadingSceneName);
-        }
     }
 }
